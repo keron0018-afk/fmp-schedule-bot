@@ -85,11 +85,32 @@ function renderWeek() {
   }
 }
 
+function renderDayStatus(list) {
+  const status = $('#day-status');
+  if (!status) return;
+  status.className = 'day-status';
+  status.replaceChildren();
+  const now = new Date();
+  const today = state.selected === localDate(now);
+  let icon = '✦', message = list.length ? `В расписании ${list.length} ${list.length === 1 ? 'пара' : list.length < 5 ? 'пары' : 'пар'}` : 'На этот день пар нет';
+  let tone = list.length ? 'upcoming' : 'quiet';
+  if (today && list.length) {
+    const current = list.find(lesson => lesson.starts <= `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}` && lesson.ends > `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`);
+    const next = list.find(lesson => lesson.starts > `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`);
+    if (current) { icon = '◉'; message = `Сейчас идёт · ${current.title}`; tone = 'live'; }
+    else if (next) { icon = '↗'; message = `Следующая пара · ${next.starts}`; tone = 'upcoming'; }
+    else if (list.every(lesson => lesson.ends <= `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`)) { icon = '✓'; message = 'Пары закончились'; tone = 'done'; }
+  }
+  status.classList.add(`day-status--${tone}`);
+  status.append(text('span', 'day-status-icon', icon), text('span', 'day-status-copy', message));
+}
+
 function renderLessons() {
   const date = parseDate(state.selected), list = state.lessons.filter(l => l.day === state.selected);
   $('#day-subtitle').textContent = `${WEEKDAYS[(date.getDay() + 6) % 7]} · ${date.getDate()} ${MONTHS[date.getMonth()]}`;
   $('#day-title').textContent = state.selected === localDate(new Date()) ? 'Сегодня' : 'Занятия';
   const n = list.length;
+  renderDayStatus(list);
   $('#count').textContent = `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'пара' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'пары' : 'пар'}`;
   $('#add').classList.toggle('hidden', !canEdit());
   const container = $('#lessons'); container.replaceChildren();
@@ -109,22 +130,23 @@ function renderLessons() {
     const message = parseDate(state.selected).getDay() === 3
       ? 'Если в среду у вас английский, выберите свою подгруппу по преподавателю и аудитории выше.'
       : canEdit() ? 'Добавьте первую пару кнопкой внизу экрана.' : 'Если расписание ещё не заполнено, староста добавит занятия здесь.';
-    empty.append(text('div', 'empty-icon', '✳'), text('strong', '', 'На этот день пар нет'), text('p', '', message));
+    empty.append(text('div', 'empty-mark', ''), text('strong', '', 'На этот день пар нет'), text('p', '', message));
     container.append(empty); return;
   }
-  list.forEach(lesson => {
+  list.forEach((lesson, index) => {
     const card = text('article', 'lesson', '');
-    const time = text('div', 'lesson-time', lesson.starts);
-    time.append(text('small', '', `до ${lesson.ends}`));
+    const time = text('div', 'lesson-time', '');
+    time.append(text('strong', '', lesson.starts), text('span', 'time-line', ''), text('small', '', lesson.ends));
     const content = text('div', 'lesson-content', '');
     const header = text('div', 'lesson-top', '');
-    header.append(text('h3', '', lesson.title));
-    if (lesson.kind) header.append(text('span', 'kind', lesson.kind.toUpperCase()));
+    const identity = text('span', 'lesson-index', `${index + 1} ПАРА`);
+    header.append(identity);
+    if (lesson.kind) header.append(text('span', 'kind', lesson.kind));
     content.append(header);
+    content.append(text('h3', '', lesson.title));
     const meta = text('div', 'meta', '');
-    if (lesson.teacher) meta.append(text('span', '', `◌  ${lesson.teacher}`));
-    if (lesson.room) meta.append(text('span', '', `▣  ${lesson.room}`));
-    content.append(meta);
+    if (lesson.teacher) meta.append(text('span', 'meta-item', lesson.teacher));
+    if (meta.childElementCount) content.append(meta);
     if (lesson.note) {
       if (lesson.note.length > 110 || /Второй язык/i.test(lesson.note)) {
         const details = document.createElement('details'); details.className = 'note-details';
@@ -132,9 +154,20 @@ function renderLessons() {
         details.append(text('p', 'note', lesson.note)); content.append(details);
       } else content.append(text('p', 'note', lesson.note));
     }
+    const footer = text('div', 'lesson-footer', '');
+    if (lesson.room) footer.append(text('span', 'room-chip', `ауд. ${lesson.room}`));
+    if (!lesson.englishChoice && canEdit(lesson.group_id)) { const edit = text('button', 'edit', 'Изменить'); edit.setAttribute('aria-label', `Изменить ${lesson.title}`); edit.onclick = () => openEditor(lesson); footer.append(edit); }
+    if (footer.childElementCount) content.append(footer);
     card.append(time, content);
-    if (!lesson.englishChoice && canEdit(lesson.group_id)) { const edit = text('button', 'edit', '✎'); edit.setAttribute('aria-label', `Изменить ${lesson.title}`); edit.onclick = () => openEditor(lesson); card.append(edit); }
     container.append(card);
+    const next = list[index + 1];
+    if (next) {
+      const gap = Math.round((new Date(`${next.day}T${next.starts}:00`) - new Date(`${lesson.day}T${lesson.ends}:00`)) / 60000);
+      if (gap > 0) {
+        const breakLabel = gap >= 60 ? `окно · ${Math.floor(gap / 60)} ч${gap % 60 ? ` ${gap % 60} мин` : ''}` : `перемена · ${gap} мин`;
+        container.append(text('div', 'lesson-break', breakLabel));
+      }
+    }
   });
 }
 function renderEnglishOptions() {

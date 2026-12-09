@@ -207,3 +207,113 @@ dialog::backdrop { background: #36111fa8; backdrop-filter: blur(5px); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* Telegram mini-app schedule: date rail, daily status and lesson timeline. */
+.shell { max-width: 760px; }
+.hero { min-height: 175px; padding-top: 30px; padding-bottom: 23px; }
+.hero h1 { font-size: clamp(38px, 7vw, 58px); }
+.toolbar { align-items: end; margin-bottom: 15px; }
+.week-card { padding: 11px 0 13px; border: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; box-shadow: none; }
+.week-head { align-items: center; padding: 0 2px; }
+.week-head h2 { margin-top: 3px; font-size: 16px; }
+.week-nav { gap: 6px; }
+.week-nav button { width: 32px; height: 32px; border-radius: 11px; }
+.days { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; padding: 2px 1px 5px; scrollbar-width: none; }
+.days::-webkit-scrollbar { display: none; }
+.day { flex: 1 0 0; min-width: 39px; padding: 8px 4px 7px; border-radius: 13px; }
+.day .weekday { font-size: 9px; }
+.day .number { font-size: 18px; line-height: 1.1; }
+.day .dot { width: 4px; height: 4px; margin-top: 1px; background: var(--accent-light); }
+.day.selected { background: linear-gradient(155deg, #963d59, var(--accent-dark)); }
+.day.selected .dot { background: #fff; }
+.day-status { display: flex; align-items: center; gap: 11px; min-height: 54px; margin-top: 16px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 17px; color: var(--ink); background: var(--surface); box-shadow: 0 4px 14px #47172808; animation: status-in .35s var(--ease) both; }
+.day-status-icon { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 9px; color: var(--accent-dark); background: var(--accent-wash); font-size: 14px; font-weight: 850; }
+.day-status-copy { min-width: 0; font-size: 13px; font-weight: 720; line-height: 1.35; }
+.day-status--done .day-status-icon { color: #fff; background: var(--accent); }
+.day-status--live { border-color: #c98da1; background: #fff9fb; }
+.day-status--live .day-status-icon { color: #fff; background: var(--accent-dark); animation: live-pulse 1.8s ease-in-out infinite; }
+.day-status--quiet { color: var(--muted); background: #fff; }
+.schedule-head { align-items: center; margin: 20px 0 11px; }
+.schedule-head h2 { font-size: 21px; }
+.schedule-head .eyebrow { font-size: 10px; }
+.count { padding: 7px 11px; color: var(--accent-dark); background: var(--accent-wash); }
+.lessons { gap: 0; }
+.lesson { display: grid; grid-template-columns: 96px minmax(0, 1fr); min-height: 160px; margin: 0; border: 1px solid #e3d2d9; border-radius: 23px; background: linear-gradient(145deg, #fff 0%, #fff 72%, #fdf9fb 100%); box-shadow: 0 7px 22px #48182a0d, inset 0 1px #fff; }
+.lesson:hover { transform: translateY(-2px); border-color: #d7b4c1; box-shadow: 0 12px 26px #48182a12; }
+.lesson-time { width: auto; min-height: 100%; grid-template-rows: auto minmax(32px, 1fr) auto; justify-items: center; align-content: stretch; gap: 0; padding: 17px 8px 15px; border-right: 0; color: var(--ink); background: transparent; font-size: 17px; }
+.lesson-time strong { font-size: 18px; font-weight: 850; font-variant-numeric: tabular-nums; }
+.lesson-time small { color: var(--muted-soft); font-size: 12px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.time-line { width: 2px; min-height: 38px; margin: 8px 0; border-radius: 99px; background: linear-gradient(180deg, #d9cbd1, #b9909e 50%, #d9cbd1); }
+.lesson-content { display: flex; flex-direction: column; align-items: stretch; padding: 17px 17px 14px 8px; }
+.lesson-top { justify-content: flex-start; align-items: center; gap: 7px; margin-bottom: 9px; }
+.lesson-index { color: var(--muted-soft); font-size: 10px; font-weight: 820; letter-spacing: .05em; }
+.kind { padding: 4px 8px; border: 0; border-radius: 999px; color: var(--accent-dark); background: var(--accent-wash); font-size: 9px; letter-spacing: .025em; }
+.lesson h3 { margin: 0 0 8px; font-size: 16px; line-height: 1.32; letter-spacing: -.035em; text-wrap: pretty; }
+.meta { display: grid; gap: 5px; color: #70636a; font-size: 12px; line-height: 1.4; }
+.meta-item::before { content: "↗"; display: inline-block; margin-right: 7px; color: var(--accent-light); font-weight: 800; }
+.note, .note-details { color: var(--muted); font-size: 11px; line-height: 1.5; }
+.lesson-footer { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: auto; padding-top: 12px; }
+.room-chip { max-width: 100%; overflow: hidden; padding: 6px 10px; border-radius: 999px; color: #fff; background: linear-gradient(135deg, #8b2e4b, #641b35); font-size: 11px; font-weight: 780; text-overflow: ellipsis; white-space: nowrap; box-shadow: 0 3px 9px #6b18351c; }
+.edit { border: 1px solid #e8d6de; border-radius: 999px; color: var(--accent-dark); background: #fff; font-size: 10px; font-weight: 750; }
+.edit:hover { background: var(--accent-wash); }
+.lesson-break { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 41px; color: var(--muted); font-size: 11px; font-weight: 650; letter-spacing: .02em; }
+.lesson-break::before, .lesson-break::after { content: ""; width: 19px; height: 1px; background: var(--line-strong); }
+.empty { min-height: 135px; margin-top: 3px; border-radius: 20px; }
+.floating { border-radius: 999px; }
+@keyframes status-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes live-pulse { 50% { box-shadow: 0 0 0 5px #7b1e3b18; } }
+@media (max-width: 640px) {
+  .shell { width: min(100% - 28px, 760px); }
+  .topbar { height: 60px; }
+  .brand-mark { width: 35px; height: 35px; }
+  .hero { min-height: 130px; padding: 22px 0 17px; }
+  .hero h1 { margin: 8px 0 5px; font-size: clamp(34px, 10vw, 44px); }
+  .hero-kicker { font-size: 9px; }
+  .hero-description { font-size: 11px; }
+  .hero-aside { min-width: 80px; padding-left: 12px; }
+  .hero-aside span { font-size: 23px; }
+  .hero-aside small { font-size: 7px; }
+  .toolbar { flex-direction: row; align-items: end; gap: 9px; margin-bottom: 10px; }
+  .group-pickers { min-width: 0; flex: 1; }
+  .group-field { min-width: 0; width: 100%; gap: 5px; }
+  .group-field > span { font-size: 8px; letter-spacing: .1em; }
+  .group-field select { min-height: 42px; padding-left: 10px; font-size: 12px; }
+  .today-button { min-height: 42px; margin: 0; padding: 0 12px; font-size: 11px; }
+  .today-button span { margin-left: 4px; }
+  .english-options { gap: 8px; margin-bottom: 11px; padding: 12px; }
+  .week-card { padding: 8px 0 10px; }
+  .week-head h2 { font-size: 14px; }
+  .week-nav button { width: 29px; height: 29px; }
+  .days { gap: 4px; margin-top: 8px; }
+  .day { min-width: 0; padding: 8px 1px 6px; border-radius: 11px; }
+  .day .weekday { font-size: 8px; }
+  .day .number { font-size: 16px; }
+  .schedule-section { padding-bottom: 62px; }
+  .day-status { min-height: 51px; margin-top: 12px; padding: 10px 13px; border-radius: 15px; }
+  .day-status-copy { font-size: 12px; }
+  .schedule-head { margin: 17px 0 10px; }
+  .schedule-head h2 { font-size: 19px; }
+  .count { padding: 6px 9px; font-size: 10px; }
+  .lesson { grid-template-columns: 78px minmax(0, 1fr); min-height: 156px; border-radius: 21px; }
+  .lesson-time { padding: 15px 5px 13px; }
+  .lesson-time strong { font-size: 16px; }
+  .lesson-time small { font-size: 11px; }
+  .time-line { min-height: 34px; margin: 7px 0; }
+  .lesson-content { padding: 15px 12px 12px 5px; }
+  .lesson-top { margin-bottom: 8px; }
+  .lesson-index { font-size: 9px; }
+  .lesson h3 { margin-bottom: 7px; font-size: 14px; }
+  .meta { font-size: 11px; }
+  .room-chip { padding: 6px 9px; font-size: 10px; }
+  .lesson-break { min-height: 37px; font-size: 10px; }
+  .floating { right: 14px; bottom: max(15px, env(safe-area-inset-bottom)); }
+  .owner-panel { margin-bottom: 70px; }
+}
+@media (max-width: 370px) {
+  .hero-aside { display: none; }
+  .toolbar { align-items: end; }
+  .today-button { padding: 0 9px; }
+  .lesson { grid-template-columns: 68px minmax(0, 1fr); }
+  .lesson-content { padding-right: 9px; }
+  .lesson h3 { font-size: 13px; }
+}
