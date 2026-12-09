@@ -454,25 +454,25 @@ body { background: radial-gradient(ellipse at 90% 0%, #dbeaff 0, transparent 38%
 @media (max-width: 350px) { .brand-copy small { display: none; } .top-badge { font-size: 8px; } }
 
 /* Карточка занятия: время, предмет, преподаватель и аудитория. */
-.lesson { background: var(--accent); border: 1px solid var(--accent); color: #f6f9fd; box-shadow: 0 8px 22px #2b5cce26; }
-.lesson:hover { border-color: #204da9; box-shadow: 0 12px 28px #2b5cce38; }
-.lesson-time { color: #fff; }
+.lesson { background: #fff; border: 1px solid #dfe8f5; color: #172b4c; box-shadow: 0 8px 24px #31528112; }
+.lesson:hover { border-color: #b9cdef; box-shadow: 0 12px 28px #3152811c; }
+.lesson-time { color: #274c86; }
 .lesson-time strong { font-size: 21px; letter-spacing: -.04em; }
-.lesson-time small { color: #dbe7ff; font-size: 13px; }
-.time-line { background: #c4d5ff; opacity: .7; }
-.lesson-index { padding: 5px 9px; border-radius: 9px; color: #fff; background: #ffffff26; font-size: 10px; }
-.lesson-content h3 { color: #fff; font-size: 18px; line-height: 1.3; }
-.meta { color: #e4edff; font-size: 13px; }
+.lesson-time small { color: #8190a8; font-size: 13px; }
+.time-line { background: #d3e0f4; opacity: 1; }
+.lesson-index { padding: 5px 9px; border-radius: 9px; color: #4368a5; background: #edf3fd; font-size: 10px; }
+.lesson-content h3 { color: #172b4c; font-size: 18px; line-height: 1.3; }
+.meta { color: #60728b; font-size: 13px; }
 .meta-item::before { content: none; }
 .lesson-footer { padding-top: 18px; }
-.room-chip { color: #173d43; background: #9ae2d4; font-size: 12px; }
+.room-chip { color: #214d9a; background: #e8f0ff; font-size: 12px; }
 .lesson-break { color: #75859a; }
-.edit { color: #fff; border-color: #ffffff80; background: #ffffff26; }
+.edit { color: #355f9f; border-color: #d9e5f6; background: #f7faff; }
 .edit:hover { color: #17375e; }
-.live-badge { color: #b7e9dc; }
-.lesson-active { box-shadow: inset 0 0 0 2px #80d0c2, 0 8px 26px #31528120; }
-.lesson-progress { background: #4a6474; }
-.lesson-progress span { background: #9ae2d4; }
+.live-badge { color: #2859a4; }
+.lesson-active { box-shadow: inset 0 0 0 2px #91b2e9, 0 8px 26px #31528118; }
+.lesson-progress { background: #e2ebf9; }
+.lesson-progress span { background: #5a87d4; }
 @media (max-width: 640px) {
   .lesson { grid-template-columns: 72px minmax(0, 1fr); }
   .lesson-time strong { font-size: 17px; }
