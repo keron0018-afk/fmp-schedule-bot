@@ -102,12 +102,20 @@ def lessons():
         return jsonify(error='Нет доступа'), 401
     try:
         if request.method == 'GET':
-            group_id = int(request.args['group'])
+            raw_groups = request.args.get('groups')
+            if raw_groups:
+                group_ids = sorted({int(value) for value in raw_groups.split(',') if value})
+                if not group_ids or len(group_ids) > 30 or any(group_id < 1 for group_id in group_ids):
+                    raise ValueError('Неверный список групп')
+                group_filter = f'group_id=in.({",".join(str(group_id) for group_id in group_ids)})'
+            else:
+                group_id = int(request.args['group'])
+                group_filter = eq('group_id', group_id)
             start = date.fromisoformat(request.args['start'])
             if start.weekday() != 0:
                 raise ValueError('Неверная неделя')
             end = start + timedelta(days=7)
-            q = f'?select=*&{eq("group_id",group_id)}&day=gte.{start}&day=lt.{end}&order=day.asc,starts.asc,id.asc'
+            q = f'?select=*&{group_filter}&day=gte.{start}&day=lt.{end}&order=day.asc,starts.asc,id.asc'
             return jsonify(lessons=store('lessons', query=q))
         body = request.get_json(force=True)
         group_id = int(body['group_id'])

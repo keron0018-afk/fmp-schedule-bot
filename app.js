@@ -12,7 +12,39 @@ const GROUP_DETAILS = {
   '112':['арабский','106'], '113':['японский','107'], '114':['китайский','107'], '115':['китайский','107'],
   '116':['РКИ','108'], '117':['РКИ','108']
 };
-const state = { week: monday(new Date()), selected: localDate(new Date()), group: null, language: null, me: null, lessons: [], selectedSourceGroups: [] };
+const WEDNESDAY_ENGLISH = {
+  '14:45': [
+    ['Тренина Н.Г.', '673'], ['Андреева С.В.', '552'], ['Старикова Е.И.', '551а'],
+    ['Чугунов А.А.', '553', 'иностранцы'], ['Булгакова Ю.Н.', '675', 'иностранцы']
+  ],
+  '16:30': [
+    ['Андреева С.В.', '552'], ['Старикова Е.И.', '551а'],
+    ['Чугунов А.А.', '553', 'иностранцы'], ['Булгакова Ю.Н.', '675', 'иностранцы']
+  ]
+};
+function readPreference(key) {
+  try { return window.localStorage.getItem(key) || ''; } catch { return ''; }
+}
+function savePreference(key, value) {
+  try { window.localStorage.setItem(key, value); } catch { /* Storage may be disabled in embedded browsers. */ }
+}
+function readScheduleCache(key) {
+  try {
+    const cached = JSON.parse(window.localStorage.getItem('schedule-cache-v2') || 'null');
+    return cached?.key === key && Array.isArray(cached.lessons) ? cached.lessons : null;
+  } catch { return null; }
+}
+function writeScheduleCache(key, lessons) {
+  try { window.localStorage.setItem('schedule-cache-v2', JSON.stringify({ key, lessons })); } catch { /* Cache is optional. */ }
+}
+const state = {
+  week: monday(new Date()), selected: localDate(new Date()), group: null, language: null,
+  me: null, lessons: [], selectedSourceGroups: [], loading: false,
+  english: {
+    '14:45': readPreference('schedule-wednesday-english-1445'),
+    '16:30': readPreference('schedule-wednesday-english-1630')
+  }
+};
 
 function localDate(date) {
   const y = date.getFullYear(), m = String(date.getMonth() + 1).padStart(2, '0'), d = String(date.getDate()).padStart(2, '0');
@@ -61,9 +93,23 @@ function renderLessons() {
   $('#count').textContent = `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'пара' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'пары' : 'пар'}`;
   $('#add').classList.toggle('hidden', !canEdit());
   const container = $('#lessons'); container.replaceChildren();
+  container.setAttribute('aria-busy', String(state.loading));
+  if (state.loading) {
+    $('#count').textContent = 'Загрузка';
+    for (let i = 0; i < 3; i++) {
+      const skeleton = text('div', 'skeleton', '');
+      skeleton.setAttribute('aria-hidden', 'true');
+      skeleton.append(text('span', 'skeleton-line', ''), text('span', 'skeleton-line short', ''));
+      container.append(skeleton);
+    }
+    return;
+  }
   if (!n) {
     const empty = text('div', 'empty', '');
-    empty.append(text('div', 'empty-icon', '✳'), text('strong', '', 'На этот день пар нет'), text('p', '', canEdit() ? 'Добавьте первую пару кнопкой внизу экрана.' : 'Если расписание ещё не заполнено, староста добавит занятия здесь.'));
+    const message = parseDate(state.selected).getDay() === 3
+      ? 'Если в среду у вас английский, выберите свою подгруппу по преподавателю и аудитории выше.'
+      : canEdit() ? 'Добавьте первую пару кнопкой внизу экрана.' : 'Если расписание ещё не заполнено, староста добавит занятия здесь.';
+    empty.append(text('div', 'empty-icon', '✳'), text('strong', '', 'На этот день пар нет'), text('p', '', message));
     container.append(empty); return;
   }
   list.forEach(lesson => {
@@ -87,22 +133,79 @@ function renderLessons() {
       } else content.append(text('p', 'note', lesson.note));
     }
     card.append(time, content);
-    if (canEdit(lesson.group_id)) { const edit = text('button', 'edit', '✎'); edit.setAttribute('aria-label', `Изменить ${lesson.title}`); edit.onclick = () => openEditor(lesson); card.append(edit); }
+    if (!lesson.englishChoice && canEdit(lesson.group_id)) { const edit = text('button', 'edit', '✎'); edit.setAttribute('aria-label', `Изменить ${lesson.title}`); edit.onclick = () => openEditor(lesson); card.append(edit); }
     container.append(card);
   });
 }
-function render() { renderWeek(); renderLessons(); }
+function renderEnglishOptions() {
+  const section = $('#english-options');
+  if (!section) return;
+  const isWednesday = parseDate(state.selected).getDay() === 3;
+  section.classList.toggle('hidden', !isWednesday);
+  if (!isWednesday) return;
+  for (const slot of Object.keys(WEDNESDAY_ENGLISH)) {
+    const select = $(`#english-${slot.replace(':', '')}`);
+    if (!select) continue;
+    select.replaceChildren(new Option('Не выбрано', ''));
+    WEDNESDAY_ENGLISH[slot].forEach(([teacher, room, note]) => {
+      const label = `${teacher}${note ? ` (${note})` : ''}, ауд. ${room}`;
+      select.add(new Option(label, `${teacher}|${room}`));
+    });
+    select.value = state.english[slot];
+  }
+}
+function render() { renderWeek(); renderEnglishOptions(); renderLessons(); }
+function isWednesdayEnglish(lesson) {
+  return parseDate(lesson.day).getDay() === 3 && ['14:45', '16:30'].includes(lesson.starts)
+    && /английский/i.test(lesson.note || '') && /второй\s+язык/i.test(lesson.note || '');
+}
+function isInterfaculty(lesson) {
+  if (/межфакультетск/i.test(`${lesson.title || ''} ${lesson.note || ''}`)) return true;
+  const wednesday = parseDate(lesson.day).getDay() === 3;
+  return wednesday && ['16:30', '18:00'].includes(lesson.starts)
+    && /хорева\s+л\.\s*г\.?\s+727а/i.test(lesson.note || '');
+}
+function isRemovedFridayOrg(lesson) {
+  return parseDate(lesson.day).getDay() === 5 && lesson.starts === '16:30'
+    && /основы российской государственности/i.test(lesson.title || '');
+}
+function lessonKey(lesson) {
+  return [lesson.day, lesson.starts, lesson.ends, lesson.title, lesson.kind, lesson.note].join('|');
+}
 async function load() {
   if (!state.group) return;
+  const allGroups = state.me.groups.filter(g => GROUP_DETAILS[g.name]);
+  const selectedEnglish = Object.entries(state.english).filter(([, value]) => value);
+  const queryGroups = selectedEnglish.length ? allGroups : state.selectedSourceGroups;
+  const groupIds = [...new Set(queryGroups.map(g => Number(g.id)))].sort((a, b) => a - b);
+  if (!groupIds.length) { state.lessons = []; state.loading = false; render(); return; }
+  const cacheKey = `${state.week}|${groupIds.join(',')}|${selectedEnglish.map(([slot, value]) => `${slot}:${value}`).join(';')}`;
+  const cached = readScheduleCache(cacheKey);
+  if (cached) { state.lessons = cached; state.loading = false; render(); }
+  else { state.loading = true; renderLessons(); }
   try {
-    const results = await Promise.all(state.selectedSourceGroups.map(g => request(`/api/lessons?group=${g.id}&start=${state.week}`)));
+    const result = await request(`/api/lessons?groups=${groupIds.join(',')}&start=${state.week}`);
     const unique = new Map();
-    for (const lesson of results.flatMap(r => r.lessons)) {
-      const key = [lesson.day, lesson.starts, lesson.ends, lesson.title, lesson.kind, lesson.note].join('|');
+    const allLessons = result.lessons || [];
+    const selectedIds = new Set(state.selectedSourceGroups.map(g => Number(g.id)));
+    for (const lesson of allLessons) {
+      if (!selectedIds.has(Number(lesson.group_id)) && !isWednesdayEnglish(lesson)) continue;
+      if (isInterfaculty(lesson) || isWednesdayEnglish(lesson) || isRemovedFridayOrg(lesson)) continue;
+      const key = lessonKey(lesson);
       if (!unique.has(key)) unique.set(key, lesson);
     }
-    state.lessons = [...unique.values()].sort((a,b) => a.day.localeCompare(b.day) || a.starts.localeCompare(b.starts)); render();
+    for (const [slot, choice] of selectedEnglish) {
+      const [teacher, room] = choice.split('|');
+      const match = allLessons.find(lesson => isWednesdayEnglish(lesson) && lesson.starts === slot
+        && (lesson.note || '').includes(teacher) && (lesson.note || '').includes(room));
+      if (!match) continue;
+      const englishLesson = { ...match, title: 'Английский язык', kind: '', teacher, room, note: '', englishChoice: true };
+      unique.set(`english|${lessonKey(englishLesson)}|${teacher}|${room}`, englishLesson);
+    }
+    state.lessons = [...unique.values()].sort((a,b) => a.day.localeCompare(b.day) || a.starts.localeCompare(b.starts));
+    writeScheduleCache(cacheKey, state.lessons);
   } catch (error) { toast(error.message); }
+  finally { state.loading = false; render(); }
 }
 
 function openEditor(lesson = null) {
@@ -143,11 +246,20 @@ $('#remove').onclick = async () => {
 };
 $('#close').onclick = () => $('#editor').close();
 $('#add').onclick = () => openEditor();
-$('#prev').onclick = () => { state.week = offsetDate(state.week, -7); state.selected = state.week; load(); };
-$('#next').onclick = () => { state.week = offsetDate(state.week, 7); state.selected = state.week; load(); };
-$('#today').onclick = () => { state.selected = localDate(new Date()); state.week = monday(new Date()); load(); };
-$('#group').onchange = event => { state.group = event.target.value; state.language = null; renderLanguages(); load(); renderAdmins(); };
-$('#language').onchange = event => { state.language = event.target.value; updateSourceGroups(); load(); renderAdmins(); };
+$('#prev').onclick = () => { state.week = offsetDate(state.week, -7); state.selected = state.week; state.lessons = []; load(); };
+$('#next').onclick = () => { state.week = offsetDate(state.week, 7); state.selected = state.week; state.lessons = []; load(); };
+$('#today').onclick = () => { state.selected = localDate(new Date()); state.week = monday(new Date()); state.lessons = []; load(); };
+$('#group').onchange = event => { state.group = event.target.value; state.language = null; state.lessons = []; savePreference('schedule-seminar', state.group); renderLanguages(); load(); renderAdmins(); };
+$('#language').onchange = event => { state.language = event.target.value; state.lessons = []; updateSourceGroups(); load(); renderAdmins(); };
+for (const slot of Object.keys(WEDNESDAY_ENGLISH)) {
+  const select = $(`#english-${slot.replace(':', '')}`);
+  select.onchange = event => {
+    state.english[slot] = event.target.value;
+    savePreference(`schedule-wednesday-english-${slot.replace(':', '')}`, event.target.value);
+    state.lessons = [];
+    load();
+  };
+}
 function updateSourceGroups() { const members = state.me.groups.filter(g => GROUP_DETAILS[g.name]?.[1] === state.group && (!state.language || GROUP_DETAILS[g.name]?.[0] === state.language)); state.selectedSourceGroups = members; }
 function renderLanguages() { const label = $('#language-field'), select = $('#language'); const langs = [...new Set(state.me.groups.filter(g => GROUP_DETAILS[g.name]?.[1] === state.group).map(g => GROUP_DETAILS[g.name]?.[0]).filter(Boolean))]; label.classList.toggle('hidden', langs.length < 2); select.replaceChildren(); langs.forEach(lang => select.add(new Option(lang[0].toUpperCase()+lang.slice(1),lang))); state.language = langs.includes(state.language) ? state.language : langs[0] || null; select.value = state.language || ''; updateSourceGroups(); }
 
@@ -189,12 +301,12 @@ async function initialize() {
     const seminars = [...new Set(state.me.groups.map(g => GROUP_DETAILS[g.name]?.[1]).filter(Boolean))].sort((a,b) => Number(a)-Number(b));
     select.replaceChildren();
     seminars.forEach(sem => select.add(new Option(`Семинарская группа ${sem}`, sem)));
-    const saved = localStorage.getItem('schedule-seminar');
+    const saved = readPreference('schedule-seminar');
     state.group = seminars.includes(saved) ? saved : seminars[0] || null;
     select.value = state.group || '';
     $('#language').value = '';
     renderLanguages();
-    $('#group').onchange = event => { state.group = event.target.value; state.language = null; localStorage.setItem('schedule-seminar', state.group); renderLanguages(); load(); renderAdmins(); };
+    $('#group').onchange = event => { state.group = event.target.value; state.language = null; state.lessons = []; savePreference('schedule-seminar', state.group); renderLanguages(); load(); renderAdmins(); };
     $('#owner-panel').classList.toggle('hidden', !state.me.owner);
     $('#profile').textContent = `Мой Telegram ID: ${state.me.id}`;
     if (state.me.owner) await renderAdmins();
