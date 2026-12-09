@@ -163,6 +163,16 @@ function renderLanguageList(note) {
   return wrapper;
 }
 
+function lessonDetails(lesson) {
+  const note = lesson.note || '';
+  if (/Второй\s+язык/i.test(note)) return { teacher: lesson.teacher || '', room: lesson.room || '', extracted: false };
+  const teachers = [...note.matchAll(/(?:^|\s)([А-ЯЁ][А-ЯЁа-яё-]+\s+[А-ЯЁ]\s*\.\s*[А-ЯЁ]\s*\.)/gu)];
+  const rooms = [...note.matchAll(/(?:^|\s)(П\s*-\s*\d+|\d{3}[А-Яа-яA-Za-z]?)(?=\s|$|[),])/gu)];
+  const teacher = lesson.teacher || (teachers.length === 1 ? teachers[0][1] : '');
+  const room = lesson.room || (rooms.length === 1 ? rooms[0][1] : '');
+  return { teacher, room, extracted: !!((!lesson.teacher && teacher) || (!lesson.room && room)) };
+}
+
 function renderLessons() {
   const date = parseDate(state.selected), list = state.lessons.filter(l => l.day === state.selected);
   $('#day-subtitle').textContent = `${WEEKDAYS[(date.getDay() + 6) % 7]} · ${date.getDate()} ${MONTHS[date.getMonth()]}`;
@@ -199,6 +209,7 @@ function renderLessons() {
     container.append(empty); return;
   }
   list.forEach((lesson, index) => {
+    const detail = lessonDetails(lesson);
     const card = text('article', 'lesson', '');
     const now = new Date();
     const minutes = now.getHours() * 60 + now.getMinutes();
@@ -212,15 +223,14 @@ function renderLessons() {
     const header = text('div', 'lesson-top', '');
     const identity = text('span', 'lesson-index', `${index + 1} ПАРА`);
     header.append(identity);
-    if (lesson.kind) header.append(text('span', 'kind', lesson.kind));
     if (active) header.append(text('span', 'live-badge', `Идёт сейчас · осталось ${endMinutes - minutes} мин`));
     content.append(header);
     content.append(text('h3', '', lesson.title));
     const meta = text('div', 'meta', '');
-    if (lesson.teacher) meta.append(text('span', 'meta-item', lesson.teacher));
+    if (lesson.kind || detail.teacher) meta.append(text('span', 'meta-item', [lesson.kind, detail.teacher].filter(Boolean).join(' · ')));
     if (meta.childElementCount) content.append(meta);
     if (lesson.note) {
-      if (lesson.note.length > 110 || /Второй язык/i.test(lesson.note)) {
+      if (detail.extracted || lesson.note.length > 110 || /Второй язык/i.test(lesson.note)) {
         const details = document.createElement('details'); details.className = 'note-details';
         details.append(text('summary', '', /Второй язык/i.test(lesson.note) ? 'Список преподавателей и аудиторий' : 'Примечание к занятию'));
         const formatted = /Второй язык/i.test(lesson.note) ? renderLanguageList(lesson.note) : null;
@@ -228,7 +238,7 @@ function renderLessons() {
       } else content.append(text('p', 'note', lesson.note));
     }
     const footer = text('div', 'lesson-footer', '');
-    if (lesson.room) footer.append(text('span', 'room-chip', `ауд. ${lesson.room}`));
+    if (detail.room) footer.append(text('span', 'room-chip', `ауд. ${detail.room}`));
     if (!lesson.englishChoice && canEdit(lesson.group_id)) { const edit = text('button', 'edit', 'Изменить'); edit.setAttribute('aria-label', `Изменить ${lesson.title}`); edit.onclick = () => openEditor(lesson); footer.append(edit); }
     if (footer.childElementCount) content.append(footer);
     card.append(time, content);

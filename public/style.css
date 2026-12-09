@@ -452,3 +452,31 @@ body { background: radial-gradient(ellipse at 90% 0%, #dbeaff 0, transparent 38%
   .snowflake { opacity: .2; }
 }
 @media (max-width: 350px) { .brand-copy small { display: none; } .top-badge { font-size: 8px; } }
+
+/* Карточка занятия: время, предмет, преподаватель и аудитория. */
+.lesson { background: #233447; border: 1px solid #354e60; color: #f6f9fd; box-shadow: 0 8px 22px #162c4820; }
+.lesson:hover { border-color: #53778c; box-shadow: 0 12px 28px #162c4828; }
+.lesson-time { color: #fff; }
+.lesson-time strong { font-size: 21px; letter-spacing: -.04em; }
+.lesson-time small { color: #afc2d3; font-size: 13px; }
+.time-line { background: #61778a; opacity: .7; }
+.lesson-index { padding: 5px 9px; border-radius: 9px; color: #c7d5e1; background: #34495a; font-size: 10px; }
+.lesson-content h3 { color: #fff; font-size: 18px; line-height: 1.3; }
+.meta { color: #d0dde8; font-size: 13px; }
+.meta-item::before { content: none; }
+.lesson-footer { padding-top: 18px; }
+.room-chip { color: #173d43; background: #9ae2d4; font-size: 12px; }
+.lesson-break { color: #75859a; }
+.edit { color: #eaf2ff; border-color: #667b8e; background: #34495a; }
+.edit:hover { color: #17375e; }
+.live-badge { color: #b7e9dc; }
+.lesson-active { box-shadow: inset 0 0 0 2px #80d0c2, 0 8px 26px #31528120; }
+.lesson-progress { background: #4a6474; }
+.lesson-progress span { background: #9ae2d4; }
+@media (max-width: 640px) {
+  .lesson { grid-template-columns: 72px minmax(0, 1fr); }
+  .lesson-time strong { font-size: 17px; }
+  .lesson-content h3 { font-size: 15px; }
+  .meta { font-size: 12px; }
+  .lesson-top { flex-wrap: wrap; }
+}
