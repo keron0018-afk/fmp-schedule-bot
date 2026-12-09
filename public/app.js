@@ -28,6 +28,27 @@ function readPreference(key) {
 function savePreference(key, value) {
   try { window.localStorage.setItem(key, value); } catch { /* Storage may be disabled in embedded browsers. */ }
 }
+function setSnow(enabled) {
+  const snow = $('#snow'), button = $('#snow-toggle');
+  snow.replaceChildren();
+  button.setAttribute('aria-pressed', String(enabled));
+  button.setAttribute('aria-label', enabled ? 'Выключить снег' : 'Включить снег');
+  if (!enabled) return;
+  for (let i = 0; i < 16; i++) {
+    const flake = document.createElement('span');
+    flake.className = 'snowflake';
+    flake.style.setProperty('--x', `${(i * 37 + 7) % 100}%`);
+    flake.style.setProperty('--duration', `${11 + (i % 6) * 2}s`);
+    flake.style.setProperty('--delay', `${-(i * 3 % 17)}s`);
+    flake.style.setProperty('--size', `${3 + (i % 3)}px`);
+    snow.append(flake);
+  }
+}
+const prefersStill = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const snowPreference = readPreference('schedule-snow');
+let snowEnabled = snowPreference ? snowPreference === 'on' : !prefersStill;
+setSnow(snowEnabled);
+$('#snow-toggle').addEventListener('click', () => { snowEnabled = !snowEnabled; savePreference('schedule-snow', snowEnabled ? 'on' : 'off'); setSnow(snowEnabled); });
 function readScheduleCache(key) {
   try {
     const cached = JSON.parse(window.localStorage.getItem('schedule-cache-v2') || 'null');

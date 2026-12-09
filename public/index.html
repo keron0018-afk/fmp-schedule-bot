@@ -6,11 +6,12 @@
   <meta name="theme-color" content="#ffffff">
   <meta name="description" content="Расписание занятий первого курса факультета мировой политики МГУ.">
   <title>Расписание ФМП МГУ</title>
-  <link rel="stylesheet" href="/style.css?v=20261210-2">
+  <link rel="stylesheet" href="/style.css?v=20261210-3">
   <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
-  <script src="/app.js?v=20261210-2" defer></script>
+  <script src="/app.js?v=20261210-3" defer></script>
 </head>
 <body>
+  <div id="snow" class="snow" aria-hidden="true"></div>
   <a class="skip-link" href="#schedule">К расписанию</a>
   <main class="shell">
     <header class="topbar">
@@ -18,7 +19,7 @@
         <span class="brand-mark">Ф</span>
         <span class="brand-copy"><strong>ФМП МГУ</strong><small>Международные отношения</small></span>
       </a>
-      <span class="top-badge"><span class="status-dot"></span> Первый курс</span>
+      <div class="top-actions"><span class="top-badge"><span class="status-dot"></span> Первый курс</span><button id="snow-toggle" class="snow-toggle" type="button" aria-label="Выключить снег" aria-pressed="true">❄</button></div>
     </header>
 
     <section class="hero">
