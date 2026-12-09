@@ -317,3 +317,42 @@ dialog::backdrop { background: #36111fa8; backdrop-filter: blur(5px); }
   .lesson-content { padding-right: 9px; }
   .lesson h3 { font-size: 13px; }
 }
+.lesson-active { position: relative; overflow: hidden; box-shadow: 0 0 0 2px #aa3155; }
+.live-badge { color: #a1264a; font-size: 11px; font-weight: 700; }
+.lesson-progress { position: absolute; bottom: 0; left: 0; right: 0; height: 3px; background: #f0dce2; }
+.lesson-progress span { display: block; height: 100%; background: #aa3155; }
+
+/* Светлая палитра расписания-образца: синий акцент и нейтральные карточки. */
+:root { --page: #fff; --surface: #fff; --surface-soft: #f2f2f7; --surface-strong: #e8ebf3; --line: #e6e8ee; --line-strong: #d6dbe6; --ink: #0f0f0f; --muted: #6c7380; --muted-soft: #858c99; --accent: #2a63f5; --accent-dark: #204fc6; --accent-light: #6288f5; --accent-wash: #e9efff; }
+body { background: var(--page); }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline-color: #7194ff; }
+.brand-mark, .today-button, .inline-form button, .save, .floating, .day.selected, .room-chip { background: var(--accent); border-color: var(--accent); box-shadow: none; }
+.hero-aside span { color: var(--accent); }
+.top-badge, .count, .kind, .day-status--live { color: var(--accent-dark); border-color: #dbe5ff; background: var(--accent-wash); }
+.status-dot { background: var(--accent); box-shadow: 0 0 0 4px #2a63f51a; }
+.hero-kicker span { background: var(--accent-light); }
+.english-options { border-color: var(--line); background: var(--surface-soft); box-shadow: none; }
+.english-options select { border-color: var(--line-strong); }
+.week-nav button:hover, .day:hover:not(.selected), .edit:hover { border-color: #c9d8ff; background: var(--accent-wash); }
+.day-status { border-color: var(--line); box-shadow: none; }
+.lesson { border-color: var(--line); background: var(--surface-soft); box-shadow: none; }
+.lesson:hover { border-color: #c9d8ff; box-shadow: 0 6px 20px #2a63f510; }
+.time-line { background: #cbd5ec; }
+.meta { color: var(--muted); }
+.note { color: #505c72; background: #e9efff; border-color: var(--accent); }
+.note-details { background: #f8faff; }
+.edit { border-color: #d6dff2; }
+.empty { border-color: #d4dced; }
+.empty strong { color: var(--ink); }
+.toast { background: #263c73; border-color: #263c73; }
+.lesson-active { box-shadow: inset 0 0 0 2px var(--accent); }
+.live-badge { color: var(--accent-dark); }
+.lesson-progress { background: #dbe5ff; }
+.lesson-progress span { background: var(--accent); }
+.search-panel { margin-top: 18px; }
+.search-panel label { display: block; margin-bottom: 7px; color: var(--muted); font-size: 11px; font-weight: 700; }
+.search-panel input { width: 100%; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); background: var(--surface-soft); font: inherit; font-size: 13px; }
+.search-results { display: grid; gap: 6px; margin-top: 6px; }
+.search-results p { margin: 6px 2px; color: var(--muted); font-size: 12px; }
+.search-result { width: 100%; padding: 11px 13px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); text-align: left; font-size: 12px; line-height: 1.4; }
+.search-result:hover { background: var(--accent-wash); border-color: #c9d8ff; }

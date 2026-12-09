@@ -38,13 +38,14 @@ function writeScheduleCache(key, lessons) {
   try { window.localStorage.setItem('schedule-cache-v2', JSON.stringify({ key, lessons })); } catch { /* Cache is optional. */ }
 }
 const state = {
-  week: monday(new Date()), selected: localDate(new Date()), group: null, language: null,
-  me: null, lessons: [], selectedSourceGroups: [], loading: false,
+  week: monday(new Date()), selected: localDate(new Date()), group: null, language: readPreference('schedule-language') || null,
+  me: null, lessons: [], selectedSourceGroups: [], loading: false, loadError: '',
   english: {
     '14:45': readPreference('schedule-wednesday-english-1445'),
     '16:30': readPreference('schedule-wednesday-english-1630')
   }
 };
+let loadVersion = 0;
 
 function localDate(date) {
   const y = date.getFullYear(), m = String(date.getMonth() + 1).padStart(2, '0'), d = String(date.getDate()).padStart(2, '0');
@@ -90,6 +91,10 @@ function renderDayStatus(list) {
   if (!status) return;
   status.className = 'day-status';
   status.replaceChildren();
+  if (state.loading || state.loadError) {
+    status.append(text('span', 'day-status-icon', '…'), text('span', 'day-status-copy', state.loading ? 'Загружаем расписание' : 'Расписание недоступно'));
+    return;
+  }
   const now = new Date();
   const today = state.selected === localDate(now);
   let icon = '✦', message = list.length ? `В расписании ${list.length} ${list.length === 1 ? 'пара' : list.length < 5 ? 'пары' : 'пар'}` : 'На этот день пар нет';
@@ -125,6 +130,13 @@ function renderLessons() {
     }
     return;
   }
+  if (state.loadError) {
+    const error = text('div', 'empty', '');
+    error.append(text('strong', '', 'Не удалось загрузить расписание'), text('p', '', state.loadError));
+    const retry = text('button', 'search-result', 'Попробовать ещё раз');
+    retry.type = 'button'; retry.onclick = () => load(); error.append(retry);
+    container.append(error); return;
+  }
   if (!n) {
     const empty = text('div', 'empty', '');
     const message = parseDate(state.selected).getDay() === 3
@@ -135,6 +147,12 @@ function renderLessons() {
   }
   list.forEach((lesson, index) => {
     const card = text('article', 'lesson', '');
+    const now = new Date();
+    const minutes = now.getHours() * 60 + now.getMinutes();
+    const toMinutes = value => { const [hours, mins] = value.split(':').map(Number); return hours * 60 + mins; };
+    const startMinutes = toMinutes(lesson.starts), endMinutes = toMinutes(lesson.ends);
+    const active = state.selected === localDate(now) && minutes >= startMinutes && minutes < endMinutes;
+    if (active) card.classList.add('lesson-active');
     const time = text('div', 'lesson-time', '');
     time.append(text('strong', '', lesson.starts), text('span', 'time-line', ''), text('small', '', lesson.ends));
     const content = text('div', 'lesson-content', '');
@@ -142,6 +160,7 @@ function renderLessons() {
     const identity = text('span', 'lesson-index', `${index + 1} ПАРА`);
     header.append(identity);
     if (lesson.kind) header.append(text('span', 'kind', lesson.kind));
+    if (active) header.append(text('span', 'live-badge', `Идёт сейчас · осталось ${endMinutes - minutes} мин`));
     content.append(header);
     content.append(text('h3', '', lesson.title));
     const meta = text('div', 'meta', '');
@@ -159,6 +178,12 @@ function renderLessons() {
     if (!lesson.englishChoice && canEdit(lesson.group_id)) { const edit = text('button', 'edit', 'Изменить'); edit.setAttribute('aria-label', `Изменить ${lesson.title}`); edit.onclick = () => openEditor(lesson); footer.append(edit); }
     if (footer.childElementCount) content.append(footer);
     card.append(time, content);
+    if (active && endMinutes > startMinutes) {
+      const progress = text('div', 'lesson-progress', '');
+      const bar = text('span', '', '');
+      bar.style.width = `${Math.min(100, Math.max(0, (minutes - startMinutes) / (endMinutes - startMinutes) * 100))}%`;
+      progress.append(bar); card.append(progress);
+    }
     container.append(card);
     const next = list[index + 1];
     if (next) {
@@ -187,7 +212,24 @@ function renderEnglishOptions() {
     select.value = state.english[slot];
   }
 }
-function render() { renderWeek(); renderEnglishOptions(); renderLessons(); }
+function renderSearch() {
+  const input = $('#schedule-search'), results = $('#search-results');
+  const query = input.value.trim().toLocaleLowerCase('ru');
+  results.replaceChildren();
+  if (!query) return;
+  if (state.loading || state.loadError) { results.append(text('p', '', state.loading ? 'Загружаем расписание…' : 'Поиск недоступен: расписание не загружено.')); return; }
+  const matches = state.lessons.filter(lesson => [lesson.title, lesson.teacher, lesson.room, lesson.kind, lesson.note].some(value => String(value || '').toLocaleLowerCase('ru').includes(query)));
+  if (!matches.length) { results.append(text('p', '', 'На этой неделе совпадений нет.')); return; }
+  matches.forEach(lesson => {
+    const date = parseDate(lesson.day);
+    const button = text('button', 'search-result', `${date.getDate()} ${MONTHS[date.getMonth()]} · ${lesson.starts} · ${lesson.title}${lesson.room ? ` · ауд. ${lesson.room}` : ''}`);
+    button.type = 'button';
+    button.onclick = () => { state.selected = lesson.day; input.value = ''; render(); $('#schedule').scrollIntoView({ behavior: 'smooth' }); };
+    results.append(button);
+  });
+}
+function render() { renderWeek(); renderEnglishOptions(); renderLessons(); renderSearch(); }
+$('#schedule-search').addEventListener('input', renderSearch);
 function isWednesdayEnglish(lesson) {
   return parseDate(lesson.day).getDay() === 3 && ['14:45', '16:30'].includes(lesson.starts)
     && /английский/i.test(lesson.note || '') && /второй\s+язык/i.test(lesson.note || '');
@@ -203,24 +245,30 @@ function isRemovedFridayOrg(lesson) {
     && /основы российской государственности/i.test(lesson.title || '');
 }
 function lessonKey(lesson) {
-  return [lesson.day, lesson.starts, lesson.ends, lesson.title, lesson.kind, lesson.note].join('|');
+  return [lesson.day, lesson.starts, lesson.ends, lesson.title, lesson.kind, lesson.teacher, lesson.room, lesson.note].join('|');
 }
 async function load() {
   if (!state.group) return;
+  const version = ++loadVersion;
   const allGroups = state.me.groups.filter(g => GROUP_DETAILS[g.name]);
   const selectedEnglish = Object.entries(state.english).filter(([, value]) => value);
-  const queryGroups = selectedEnglish.length ? allGroups : state.selectedSourceGroups;
+  const sourceGroups = [...state.selectedSourceGroups];
+  const week = state.week;
+  const queryGroups = selectedEnglish.length ? allGroups : sourceGroups;
   const groupIds = [...new Set(queryGroups.map(g => Number(g.id)))].sort((a, b) => a - b);
   if (!groupIds.length) { state.lessons = []; state.loading = false; render(); return; }
-  const cacheKey = `${state.week}|${groupIds.join(',')}|${selectedEnglish.map(([slot, value]) => `${slot}:${value}`).join(';')}`;
+  const sourceIds = sourceGroups.map(g => Number(g.id)).sort((a, b) => a - b);
+  const cacheKey = `${week}|${sourceIds.join(',')}|${groupIds.join(',')}|${selectedEnglish.map(([slot, value]) => `${slot}:${value}`).join(';')}`;
   const cached = readScheduleCache(cacheKey);
+  state.loadError = '';
   if (cached) { state.lessons = cached; state.loading = false; render(); }
-  else { state.loading = true; renderLessons(); }
+  else { state.loading = true; render(); }
   try {
-    const result = await request(`/api/lessons?groups=${groupIds.join(',')}&start=${state.week}`);
+    const result = await request(`/api/lessons?groups=${groupIds.join(',')}&start=${week}`);
+    if (version !== loadVersion) return;
     const unique = new Map();
-    const allLessons = result.lessons || [];
-    const selectedIds = new Set(state.selectedSourceGroups.map(g => Number(g.id)));
+    const allLessons = (result.lessons || []).map(lesson => ({ ...lesson, starts: String(lesson.starts).slice(0, 5), ends: String(lesson.ends).slice(0, 5) }));
+    const selectedIds = new Set(sourceIds);
     for (const lesson of allLessons) {
       if (!selectedIds.has(Number(lesson.group_id)) && !isWednesdayEnglish(lesson)) continue;
       if (isInterfaculty(lesson) || isWednesdayEnglish(lesson) || isRemovedFridayOrg(lesson)) continue;
@@ -237,8 +285,8 @@ async function load() {
     }
     state.lessons = [...unique.values()].sort((a,b) => a.day.localeCompare(b.day) || a.starts.localeCompare(b.starts));
     writeScheduleCache(cacheKey, state.lessons);
-  } catch (error) { toast(error.message); }
-  finally { state.loading = false; render(); }
+  } catch (error) { if (version === loadVersion) { if (!cached) { state.lessons = []; state.loadError = error.message; } else toast('Показана сохранённая версия: не удалось обновить расписание'); } }
+  finally { if (version === loadVersion) { state.loading = false; render(); } }
 }
 
 function openEditor(lesson = null) {
@@ -255,7 +303,8 @@ function openEditor(lesson = null) {
 function formPayload(form) {
   const values = Object.fromEntries(new FormData(form));
   delete values.id;
-  return { ...values, group_id: state.selectedSourceGroups[0]?.id };
+  const group = state.selectedSourceGroups.find(g => canEdit(g.id));
+  return { ...values, group_id: group?.id };
 }
 $('#lesson-form').onsubmit = async event => {
   event.preventDefault();
@@ -282,8 +331,25 @@ $('#add').onclick = () => openEditor();
 $('#prev').onclick = () => { state.week = offsetDate(state.week, -7); state.selected = state.week; state.lessons = []; load(); };
 $('#next').onclick = () => { state.week = offsetDate(state.week, 7); state.selected = state.week; state.lessons = []; load(); };
 $('#today').onclick = () => { state.selected = localDate(new Date()); state.week = monday(new Date()); state.lessons = []; load(); };
+let swipeStart = null;
+$('#lessons').addEventListener('touchstart', event => {
+  if (event.touches.length !== 1 || event.target.closest('button, a, details, input, select, textarea')) return;
+  swipeStart = { x: event.touches[0].clientX, y: event.touches[0].clientY };
+}, { passive: true });
+$('#lessons').addEventListener('touchend', event => {
+  if (!swipeStart || !event.changedTouches.length) return;
+  const dx = event.changedTouches[0].clientX - swipeStart.x;
+  const dy = event.changedTouches[0].clientY - swipeStart.y;
+  swipeStart = null;
+  if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+  const day = offsetDate(state.selected, dx < 0 ? 1 : -1);
+  const week = monday(parseDate(day));
+  state.selected = day;
+  if (week !== state.week) { state.week = week; state.lessons = []; load(); }
+  else render();
+}, { passive: true });
 $('#group').onchange = event => { state.group = event.target.value; state.language = null; state.lessons = []; savePreference('schedule-seminar', state.group); renderLanguages(); load(); renderAdmins(); };
-$('#language').onchange = event => { state.language = event.target.value; state.lessons = []; updateSourceGroups(); load(); renderAdmins(); };
+$('#language').onchange = event => { state.language = event.target.value; savePreference('schedule-language', state.language); state.lessons = []; updateSourceGroups(); load(); renderAdmins(); };
 for (const slot of Object.keys(WEDNESDAY_ENGLISH)) {
   const select = $(`#english-${slot.replace(':', '')}`);
   select.onchange = event => {
