@@ -13,7 +13,7 @@
   <main class="shell">
     <header class="topbar"><div class="brand"><div class="brand-mark">М</div><div><strong>ФМП МГУ</strong><small>Расписание занятий</small></div></div><span class="top-badge">МЕЖДУНАРОДНЫЕ ОТНОШЕНИЯ</span></header>
     <section class="hero"><div class="hero-kicker">МОЯ УЧЁБНАЯ НЕДЕЛЯ <span class="kicker-line"></span></div><h1>Расписание<span class="period">.</span></h1><p>Пары, аудитории и изменения — в одном месте.</p></section>
-    <section class="toolbar"><label class="group-field"><span>ЯЗЫКОВАЯ ГРУППА</span><select id="group" aria-label="Языковая группа"></select></label><button id="today" class="today-button">Сегодня <span>↗</span></button></section>
+    <section class="toolbar"><div class="group-pickers"><label class="group-field"><span>СЕМИНАРСКАЯ ГРУППА</span><select id="group" aria-label="Семинарская группа"></select></label><label id="language-field" class="group-field hidden"><span>ЯЗЫКОВАЯ ГРУППА</span><select id="language" aria-label="Языковая группа"></select></label></div><button id="today" class="today-button">Сегодня <span>↗</span></button></section>
     <section class="week-card"><div class="week-head"><div><span class="eyebrow">НЕДЕЛЯ</span><h2 id="week-label">—</h2></div><div class="week-nav"><button id="prev" aria-label="Предыдущая неделя">←</button><button id="next" aria-label="Следующая неделя">→</button></div></div><div id="days" class="days" role="tablist" aria-label="Дни недели"></div></section>
     <section class="schedule-head"><div><span class="eyebrow" id="day-subtitle">—</span><h2 id="day-title">Занятия</h2></div><span class="count" id="count">0 пар</span></section>
     <section id="lessons" class="lessons" aria-live="polite"></section>

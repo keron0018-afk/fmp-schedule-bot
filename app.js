@@ -12,7 +12,7 @@ const GROUP_DETAILS = {
   '112':['арабский','106'], '113':['японский','107'], '114':['китайский','107'], '115':['китайский','107'],
   '116':['РКИ','108'], '117':['РКИ','108']
 };
-const state = { week: monday(new Date()), selected: localDate(new Date()), group: null, me: null, lessons: [] };
+const state = { week: monday(new Date()), selected: localDate(new Date()), group: null, language: null, me: null, lessons: [], selectedSourceGroups: [] };
 
 function localDate(date) {
   const y = date.getFullYear(), m = String(date.getMonth() + 1).padStart(2, '0'), d = String(date.getDate()).padStart(2, '0');
@@ -34,7 +34,7 @@ async function request(path, options = {}) {
   return result;
 }
 
-function canEdit() { return state.me?.owner || state.me?.adminGroups.includes(Number(state.group)); }
+function canEdit(groupId = null) { return state.me?.owner || (groupId ? state.me?.adminGroups.includes(Number(groupId)) : state.selectedSourceGroups.some(g => state.me?.adminGroups.includes(g.id))); }
 function renderWeek() {
   const first = parseDate(state.week), last = parseDate(offsetDate(state.week, 6));
   $('#week-label').textContent = first.getMonth() === last.getMonth()
@@ -79,9 +79,15 @@ function renderLessons() {
     if (lesson.teacher) meta.append(text('span', '', `◌  ${lesson.teacher}`));
     if (lesson.room) meta.append(text('span', '', `▣  ${lesson.room}`));
     content.append(meta);
-    if (lesson.note) content.append(text('p', 'note', lesson.note));
+    if (lesson.note) {
+      if (lesson.note.length > 110 || /Второй язык/i.test(lesson.note)) {
+        const details = document.createElement('details'); details.className = 'note-details';
+        details.append(text('summary', '', /Второй язык/i.test(lesson.note) ? 'Список преподавателей и аудиторий' : 'Примечание к занятию'));
+        details.append(text('p', 'note', lesson.note)); content.append(details);
+      } else content.append(text('p', 'note', lesson.note));
+    }
     card.append(time, content);
-    if (canEdit()) { const edit = text('button', 'edit', '✎'); edit.setAttribute('aria-label', `Изменить ${lesson.title}`); edit.onclick = () => openEditor(lesson); card.append(edit); }
+    if (canEdit(lesson.group_id)) { const edit = text('button', 'edit', '✎'); edit.setAttribute('aria-label', `Изменить ${lesson.title}`); edit.onclick = () => openEditor(lesson); card.append(edit); }
     container.append(card);
   });
 }
@@ -89,8 +95,13 @@ function render() { renderWeek(); renderLessons(); }
 async function load() {
   if (!state.group) return;
   try {
-    const result = await request(`/api/lessons?group=${encodeURIComponent(state.group)}&start=${state.week}`);
-    state.lessons = result.lessons; render();
+    const results = await Promise.all(state.selectedSourceGroups.map(g => request(`/api/lessons?group=${g.id}&start=${state.week}`)));
+    const unique = new Map();
+    for (const lesson of results.flatMap(r => r.lessons)) {
+      const key = [lesson.day, lesson.starts, lesson.ends, lesson.title, lesson.kind, lesson.note].join('|');
+      if (!unique.has(key)) unique.set(key, lesson);
+    }
+    state.lessons = [...unique.values()].sort((a,b) => a.day.localeCompare(b.day) || a.starts.localeCompare(b.starts)); render();
   } catch (error) { toast(error.message); }
 }
 
@@ -108,7 +119,7 @@ function openEditor(lesson = null) {
 function formPayload(form) {
   const values = Object.fromEntries(new FormData(form));
   delete values.id;
-  return { ...values, group_id: Number(state.group) };
+  return { ...values, group_id: state.selectedSourceGroups[0]?.id };
 }
 $('#lesson-form').onsubmit = async event => {
   event.preventDefault();
@@ -135,20 +146,23 @@ $('#add').onclick = () => openEditor();
 $('#prev').onclick = () => { state.week = offsetDate(state.week, -7); state.selected = state.week; load(); };
 $('#next').onclick = () => { state.week = offsetDate(state.week, 7); state.selected = state.week; load(); };
 $('#today').onclick = () => { state.selected = localDate(new Date()); state.week = monday(new Date()); load(); };
-$('#group').onchange = event => { state.group = Number(event.target.value); localStorage.setItem('schedule-group', state.group); load(); renderAdmins(); };
+$('#group').onchange = event => { state.group = event.target.value; state.language = null; renderLanguages(); load(); renderAdmins(); };
+$('#language').onchange = event => { state.language = event.target.value; updateSourceGroups(); load(); renderAdmins(); };
+function updateSourceGroups() { const members = state.me.groups.filter(g => GROUP_DETAILS[g.name]?.[1] === state.group && (!state.language || GROUP_DETAILS[g.name]?.[0] === state.language)); state.selectedSourceGroups = members; }
+function renderLanguages() { const label = $('#language-field'), select = $('#language'); const langs = [...new Set(state.me.groups.filter(g => GROUP_DETAILS[g.name]?.[1] === state.group).map(g => GROUP_DETAILS[g.name]?.[0]).filter(Boolean))]; label.classList.toggle('hidden', langs.length < 2); select.replaceChildren(); langs.forEach(lang => select.add(new Option(lang[0].toUpperCase()+lang.slice(1),lang))); state.language = langs.includes(state.language) ? state.language : langs[0] || null; select.value = state.language || ''; updateSourceGroups(); }
 
 async function renderAdmins() {
   if (!state.me?.owner) return;
   try {
     const result = await request('/api/admins');
     const container = $('#admin-list'); container.replaceChildren();
-    const group = Number(state.group);
-    for (const entry of result.admins.filter(a => a.group_id === group)) {
+    const groupIds = state.selectedSourceGroups.map(g => g.id);
+    for (const entry of result.admins.filter(a => groupIds.includes(a.group_id))) {
       const row = text('div', 'admin-row', `Telegram ID: ${entry.user_id}`);
       const remove = text('button', '', 'Снять права');
       remove.onclick = async () => {
         if (!confirm(`Снять права старосты у ${entry.user_id}?`)) return;
-        try { await request(`/api/admins/${entry.user_id}/${group}`, { method: 'DELETE' }); await renderAdmins(); }
+        try { await Promise.all(groupIds.map(id => request(`/api/admins/${entry.user_id}/${id}`, { method: 'DELETE' }))); await renderAdmins(); }
         catch (error) { toast(error.message); }
       };
       row.append(remove); container.append(row);
@@ -162,7 +176,7 @@ $('#group-form').onsubmit = async event => {
 };
 $('#admin-form').onsubmit = async event => {
   event.preventDefault();
-  try { await request('/api/admins', { method: 'POST', body: JSON.stringify({ user_id: event.target.elements.user_id.value, group_id: Number(state.group) }) }); event.target.reset(); await renderAdmins(); toast('Староста назначен'); }
+  try { await Promise.all(state.selectedSourceGroups.map(g => request('/api/admins', { method: 'POST', body: JSON.stringify({ user_id: event.target.elements.user_id.value, group_id: g.id }) }))); event.target.reset(); await renderAdmins(); toast('Староста назначен'); }
   catch (error) { toast(error.message); }
 };
 document.addEventListener('visibilitychange', () => { if (!document.hidden && state.me) load(); });
@@ -171,15 +185,16 @@ setInterval(() => { if (!document.hidden && state.me) load(); }, 60000);
 async function initialize() {
   try {
     state.me = await request('/api/me');
-    const select = $('#group'), previous = state.group || Number(localStorage.getItem('schedule-group'));
+    const select = $('#group');
+    const seminars = [...new Set(state.me.groups.map(g => GROUP_DETAILS[g.name]?.[1]).filter(Boolean))].sort((a,b) => Number(a)-Number(b));
     select.replaceChildren();
-    for (const group of state.me.groups) {
-      const info = GROUP_DETAILS[group.name];
-      const option = new Option(info ? `${group.name} · ${info[0]} · сем. ${info[1]}` : group.name, group.id);
-      select.add(option);
-    }
-    state.group = state.me.groups.some(g => g.id === previous) ? previous : state.me.groups[0]?.id;
+    seminars.forEach(sem => select.add(new Option(`Семинарская группа ${sem}`, sem)));
+    const saved = localStorage.getItem('schedule-seminar');
+    state.group = seminars.includes(saved) ? saved : seminars[0] || null;
     select.value = state.group || '';
+    $('#language').value = '';
+    renderLanguages();
+    $('#group').onchange = event => { state.group = event.target.value; state.language = null; localStorage.setItem('schedule-seminar', state.group); renderLanguages(); load(); renderAdmins(); };
     $('#owner-panel').classList.toggle('hidden', !state.me.owner);
     $('#profile').textContent = `Мой Telegram ID: ${state.me.id}`;
     if (state.me.owner) await renderAdmins();
