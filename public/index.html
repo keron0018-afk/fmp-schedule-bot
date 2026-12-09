@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#ffffff">
   <meta name="description" content="Расписание занятий первого курса факультета мировой политики МГУ.">
   <title>Расписание ФМП МГУ</title>
-  <link rel="stylesheet" href="/style.css?v=20261210-3">
+  <link rel="stylesheet" href="/style.css?v=20261210-4">
   <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
-  <script src="/app.js?v=20261210-3" defer></script>
+  <script src="/app.js?v=20261210-4" defer></script>
 </head>
 <body>
   <div id="snow" class="snow" aria-hidden="true"></div>
@@ -19,7 +19,7 @@
         <span class="brand-mark">Ф</span>
         <span class="brand-copy"><strong>ФМП МГУ</strong><small>Международные отношения</small></span>
       </a>
-      <div class="top-actions"><span class="top-badge"><span class="status-dot"></span> Первый курс</span><button id="snow-toggle" class="snow-toggle" type="button" aria-label="Выключить снег" aria-pressed="true">❄</button></div>
+      <div class="top-actions"><span class="top-badge"><span class="status-dot"></span> Первый курс</span><button id="snow-toggle" class="snow-toggle" type="button" aria-label="Выключить снег" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M3.34 7l17.32 10M3.34 17 20.66 7M9 4l3 2 3-2M9 20l3-2 3 2"/></svg></button></div>
     </header>
 
     <section class="hero">
@@ -62,6 +62,7 @@
     <section id="schedule" class="schedule-section">
       <div id="day-status" class="day-status" role="status" aria-live="polite"></div>
       <div class="schedule-head"><div><span class="eyebrow" id="day-subtitle">—</span><h2 id="day-title">Занятия</h2></div><span class="count" id="count">0 пар</span></div>
+      <button id="add" class="add-lesson hidden" type="button"><span aria-hidden="true">＋</span> Добавить пару</button>
       <section id="lessons" class="lessons" aria-live="polite" aria-busy="false"></section>
     </section>
 
@@ -70,7 +71,6 @@
     <footer><span>Факультет мировой политики · МГУ</span><span id="profile"></span></footer>
   </main>
 
-  <button id="add" class="floating hidden" type="button" aria-label="Добавить пару"><span aria-hidden="true">＋</span> Добавить пару</button>
   <dialog id="editor"><form id="lesson-form" class="editor-form"><div class="modal-top"><div><span class="eyebrow">РАСПИСАНИЕ ГРУППЫ</span><h2 id="modal-title">Новая пара</h2></div><button type="button" id="close" class="close" aria-label="Закрыть">×</button></div><input type="hidden" name="id"><label>Дата <input type="date" name="day" required></label><div class="two"><label>Начало <input type="time" name="starts" required></label><label>Конец <input type="time" name="ends" required></label></div><label>Название предмета <input name="title" maxlength="120" placeholder="Например, История международных отношений" required></label><div class="two"><label>Тип занятия <select name="kind"><option value="">Не указан</option><option>Лекция</option><option>Семинар</option><option>Практика</option><option>Зачёт</option><option>Экзамен</option></select></label><label>Аудитория <input name="room" maxlength="60" placeholder="Например, 305"></label></div><label>Преподаватель <input name="teacher" maxlength="120" placeholder="Фамилия и инициалы"></label><label>Примечание <textarea name="note" maxlength="500" placeholder="Изменение аудитории, ссылка на занятие…"></textarea></label><p id="form-error" class="error hidden"></p><div class="form-actions"><button type="button" id="remove" class="remove hidden">Удалить</button><button type="submit" class="save">Сохранить</button></div></form></dialog>
   <div id="toast" class="toast" role="status"></div>
 </body>
