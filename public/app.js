@@ -110,6 +110,38 @@ function renderDayStatus(list) {
   status.append(text('span', 'day-status-icon', icon), text('span', 'day-status-copy', message));
 }
 
+function renderLanguageList(note) {
+  const source = note.replace(/^\s*Второй\s+язык\s*:?\s*/i, '');
+  const parts = [...source.matchAll(/(?:Английский|Немецкий|Французский|Итальянский|Испанский|Китайский|Японский|Турецкий|Арабский)(?=\s|$)|[А-ЯЁ][а-яё-]+\s+[А-ЯЁ]\.\s*[А-ЯЁ]\./gu)];
+  const wrapper = text('div', 'language-list', '');
+  let group = null, count = 0;
+  for (let i = 0; i < parts.length; i++) {
+    const part = parts[i], label = part[0];
+    const tail = source.slice(part.index + label.length, parts[i + 1]?.index ?? source.length).trim();
+    if (!label.includes('.')) {
+      group = text('section', 'language-group', '');
+      group.append(text('h4', 'language-heading', label));
+      if (tail) group.append(text('p', 'language-context', tail));
+      wrapper.append(group);
+      continue;
+    }
+    if (!group) { group = text('section', 'language-group', ''); wrapper.append(group); }
+    const roomMatch = tail.match(/(?:^|\s)(\d{3}[а-яА-Яa-zA-Z]?)(?=\s|$)/u);
+    const row = text('div', 'teacher-row', '');
+    const info = text('div', 'teacher-info', '');
+    info.append(text('strong', 'teacher-name', label));
+    const extra = (roomMatch ? tail.slice(0, roomMatch.index) + ' ' + tail.slice(roomMatch.index + roomMatch[0].length) : tail).trim();
+    if (extra) info.append(text('span', 'teacher-extra', extra));
+    row.append(info, text('span', 'teacher-room', roomMatch ? `ауд. ${roomMatch[1]}` : 'Аудитория не указана'));
+    group.append(row); count++;
+  }
+  if (!count || !parts.length || source.slice(0, parts[0].index).trim()) return null;
+  const original = document.createElement('details'); original.className = 'original-note';
+  original.append(text('summary', '', 'Текст из расписания'), text('p', '', note));
+  wrapper.append(original);
+  return wrapper;
+}
+
 function renderLessons() {
   const date = parseDate(state.selected), list = state.lessons.filter(l => l.day === state.selected);
   $('#day-subtitle').textContent = `${WEEKDAYS[(date.getDay() + 6) % 7]} · ${date.getDate()} ${MONTHS[date.getMonth()]}`;
@@ -170,7 +202,8 @@ function renderLessons() {
       if (lesson.note.length > 110 || /Второй язык/i.test(lesson.note)) {
         const details = document.createElement('details'); details.className = 'note-details';
         details.append(text('summary', '', /Второй язык/i.test(lesson.note) ? 'Список преподавателей и аудиторий' : 'Примечание к занятию'));
-        details.append(text('p', 'note', lesson.note)); content.append(details);
+        const formatted = /Второй язык/i.test(lesson.note) ? renderLanguageList(lesson.note) : null;
+        details.append(formatted || text('p', 'note', lesson.note)); content.append(details);
       } else content.append(text('p', 'note', lesson.note));
     }
     const footer = text('div', 'lesson-footer', '');
