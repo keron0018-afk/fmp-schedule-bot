@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#faf7f8">
+  <meta name="description" content="Расписание занятий первого курса факультета мировой политики МГУ.">
+  <title>Расписание ФМП МГУ</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#schedule">К расписанию</a>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Расписание ФМП МГУ">
+        <span class="brand-mark">Ф</span>
+        <span class="brand-copy"><strong>ФМП МГУ</strong><small>Международные отношения</small></span>
+      </a>
+      <span class="top-badge"><span class="status-dot"></span> Первый курс</span>
+    </header>
+
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="hero-kicker">УЧЁБНАЯ НЕДЕЛЯ <span></span></p>
+        <h1>Расписание<span class="period">.</span></h1>
+        <p class="hero-description">Пары, аудитории и преподаватели для твоей группы.</p>
+      </div>
+      <div class="hero-aside" aria-hidden="true"><span>МГУ</span><i></i><small>МОСКВА · 2026</small></div>
+    </section>
+
+    <section class="toolbar" aria-label="Выбор группы">
+      <div class="group-pickers">
+        <label class="group-field"><span>СЕМИНАРСКАЯ ГРУППА</span><select id="group" aria-label="Семинарская группа"></select></label>
+        <label id="language-field" class="group-field hidden"><span>ЯЗЫКОВОЕ НАПРАВЛЕНИЕ</span><select id="language" aria-label="Языковое направление"></select></label>
+      </div>
+      <button id="today" class="today-button" type="button">Сегодня <span aria-hidden="true">↗</span></button>
+    </section>
+
+    <section id="english-options" class="english-options hidden" aria-label="Подгруппа английского на среду">
+      <div class="english-copy"><span class="eyebrow">СРЕДА · АНГЛИЙСКИЙ</span><p>Выбери своего преподавателя и аудиторию. Подгруппа английского не зависит от семинарской группы.</p></div>
+      <label>14:45<select id="english-1445" aria-label="Английский на 14:45"></select></label>
+      <label>16:30<select id="english-1630" aria-label="Английский на 16:30"></select></label>
+    </section>
+
+    <section class="week-card" aria-label="Календарь недели">
+      <div class="week-head">
+        <div><span class="eyebrow">НЕДЕЛЯ</span><h2 id="week-label">—</h2></div>
+        <div class="week-nav"><button id="prev" type="button" aria-label="Предыдущая неделя">←</button><button id="next" type="button" aria-label="Следующая неделя">→</button></div>
+      </div>
+      <div id="days" class="days" role="tablist" aria-label="Дни недели"></div>
+    </section>
+
+    <section id="schedule" class="schedule-section">
+      <div id="day-status" class="day-status" role="status" aria-live="polite"></div>
+      <div class="schedule-head"><div><span class="eyebrow" id="day-subtitle">—</span><h2 id="day-title">Занятия</h2></div><span class="count" id="count">0 пар</span></div>
+      <section id="lessons" class="lessons" aria-live="polite" aria-busy="false"></section>
+    </section>
+
+    <section id="owner-panel" class="owner-panel hidden"><div class="owner-title"><span class="eyebrow">УПРАВЛЕНИЕ</span><h2>Старосты и группы</h2></div><form id="group-form" class="inline-form"><input name="name" placeholder="Название группы" required maxlength="60"><button type="submit">Добавить группу</button></form><form id="admin-form" class="inline-form"><input name="user_id" inputmode="numeric" type="number" min="1" placeholder="Telegram ID старосты" required><button type="submit">Назначить</button></form><div id="admin-list"></div><p class="hint">Староста меняет расписание выбранной группы. Telegram ID можно посмотреть ниже.</p></section>
+
+    <footer><span>Факультет мировой политики · МГУ</span><span id="profile"></span></footer>
+  </main>
+
+  <button id="add" class="floating hidden" type="button" aria-label="Добавить пару"><span aria-hidden="true">＋</span> Добавить пару</button>
+  <dialog id="editor"><form id="lesson-form" class="editor-form"><div class="modal-top"><div><span class="eyebrow">РАСПИСАНИЕ ГРУППЫ</span><h2 id="modal-title">Новая пара</h2></div><button type="button" id="close" class="close" aria-label="Закрыть">×</button></div><input type="hidden" name="id"><label>Дата <input type="date" name="day" required></label><div class="two"><label>Начало <input type="time" name="starts" required></label><label>Конец <input type="time" name="ends" required></label></div><label>Название предмета <input name="title" maxlength="120" placeholder="Например, История международных отношений" required></label><div class="two"><label>Тип занятия <select name="kind"><option value="">Не указан</option><option>Лекция</option><option>Семинар</option><option>Практика</option><option>Зачёт</option><option>Экзамен</option></select></label><label>Аудитория <input name="room" maxlength="60" placeholder="Например, 305"></label></div><label>Преподаватель <input name="teacher" maxlength="120" placeholder="Фамилия и инициалы"></label><label>Примечание <textarea name="note" maxlength="500" placeholder="Изменение аудитории, ссылка на занятие…"></textarea></label><p id="form-error" class="error hidden"></p><div class="form-actions"><button type="button" id="remove" class="remove hidden">Удалить</button><button type="submit" class="save">Сохранить</button></div></form></dialog>
+  <div id="toast" class="toast" role="status"></div>
+</body>
+</html>
